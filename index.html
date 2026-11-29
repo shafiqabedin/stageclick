@@ -225,11 +225,16 @@ canvas{width:100%;display:block;border-radius:10px;background:var(--panel);borde
       <div class="rectime" id="recLiveTime">0:00</div>
       <div class="muted" id="recLiveInfo"></div>
       <div class="health" id="recHealth"></div>
+      <div class="health" id="recMic"></div>
       <div class="grid2"><button class="btn primary" id="recGoShow">Go to Show ▶</button><button class="btn armed" id="recEnd">■ Stop recording</button></div>
     </div>
     <div class="panel" id="recNew">
       <div class="field"><label class="label" for="recKind">New recording</label>
         <select id="recKind"><option>Practice</option><option>Gig night</option><option>Soundcheck</option></select></div>
+      <div class="field"><label class="label" for="micSel">Microphone</label><select id="micSel"><option value="">Phone default</option></select></div>
+      <button class="btn" id="micCheck">Check the mic · 10 s</button>
+      <div class="meter" id="micMeter" hidden><i id="micLevel"></i></div>
+      <div class="health" id="micInfo"></div>
       <button class="btn primary" id="recStartBtn">● Start recording</button>
     </div>
     <div class="panel" id="player" hidden>
@@ -1103,7 +1108,7 @@ async function micStart(mode,keepRec){
   micStop(keepRec);
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
   try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+  const stream=await getMic();
   Object.assign(mic,{mode,stream,chunks:[],len:0,pos:0,fill:0,t0:performance.now(),peak:0,n:0,est:[],frames:0,rewired:0,band:null});
   await micWire();
   mic.timer=setInterval(micTick,250);
@@ -1214,6 +1219,41 @@ $('shListen').onclick=async()=>{
   listenOn();
 };
 
+/* ---------- mic choice + check (music needs the raw mic: no call processing, no Bluetooth) ---------- */
+const RAW={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+async function getMic(){
+  const id=store.get('micId','');let st;
+  try{st=await navigator.mediaDevices.getUserMedia({audio:Object.assign({channelCount:1,sampleRate:{ideal:48000}},RAW,id?{deviceId:{exact:id}}:{})})}
+  catch(e){if(e&&e.name==='NotAllowedError')throw e;st=await navigator.mediaDevices.getUserMedia({audio:Object.assign({},RAW)})}
+  const tr=st.getAudioTracks()[0];try{await tr.applyConstraints(RAW)}catch(e){}
+  fillMics();return st;
+}
+function micReport(){
+  const tr=mic.stream&&mic.stream.getAudioTracks()[0];if(!tr)return null;
+  let s={};try{s=tr.getSettings()||{}}catch(e){}
+  const label=tr.label||'Microphone',sr=s.sampleRate||(mic.sr&&mic.mode?null:null),bad=[];
+  if(/bluetooth|airpods|hands.?free|hfp|beats|buds|dji|wireless/i.test(label))bad.push('this is a Bluetooth mic, which records at call quality (16 kHz). Turn Bluetooth off or pick the wired mic');
+  if(s.sampleRate&&s.sampleRate<44100)bad.push(`it runs at only ${Math.round(s.sampleRate/1000)} kHz (call quality)`);
+  if(s.echoCancellation||s.noiseSuppression||s.autoGainControl)bad.push('iOS voice processing is ON (it chops music)');
+  return{ok:!bad.length,label,settings:s,text:bad.length?`⚠ ${label}: `+bad.join('; ')+'.':`✓ ${label}`+(s.sampleRate?` · ${Math.round(s.sampleRate/1000)} kHz`:'')+' · processing off'};
+}
+async function fillMics(){
+  try{const sel=$('micSel'),id=store.get('micId',''),ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
+    sel.innerHTML='<option value="">Phone default</option>'+ds.filter(d=>d.deviceId&&d.deviceId!=='default').map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Microphone '+(i+1))}</option>`).join('');
+    sel.value=ds.some(d=>d.deviceId===id)?id:''}catch(e){}
+}
+$('micSel').onchange=async()=>{store.set('micId',$('micSel').value);if(mic.mode==='listen'&&!setRec.meta){micStop();await listenOn()}};
+try{navigator.mediaDevices.addEventListener('devicechange',fillMics)}catch(e){}
+$('micCheck').onclick=async()=>{
+  if(setRec.meta)return;const was=mic.mode==='listen';if(!(await listenOn()))return;
+  const r=micReport(),info=$('micInfo'),lv=$('micLevel');$('micMeter').hidden=false;let clip=0,maxp=0;const t0=performance.now();
+  info.className='health'+(r&&!r.ok?' bad':'');info.textContent=(r?r.text:'')+' · play loud for 10 s…';
+  const h=setInterval(()=>{const pk=mic.peak||0;maxp=Math.max(maxp,pk);if(pk>0.98)clip++;lv.style.width=Math.min(100,pk*100)+'%';lv.classList.toggle('hot',pk>0.98);
+    if(performance.now()-t0>10000){clearInterval(h);$('micMeter').hidden=true;const r2=micReport();
+      const lvl=maxp<0.05?' Very quiet: move the mic closer or turn the mixer up.':clip>3?' It hit the top '+clip+'×: move the mic away or turn the mixer down.':' Level good.';
+      info.className='health'+((r2&&!r2.ok)||maxp<0.05||clip>3?' bad':'');info.textContent=(r2?r2.text:'')+' ·'+lvl;if(!was&&!setRec.meta)micStop()}},150);
+};
+
 /* ---------- set recording ----------
    Safety: compressed audio saved to the phone every 5 s (a crash loses at most the last 5 s).
    A watchdog restarts the recorder (and the mic, if iOS drops it) as a new PART of the same recording,
@@ -1271,7 +1311,7 @@ async function setRecStart(){
   const g=curGig();
   const meta={id:uid('rec'),label:$('recKind').value||'Practice',gigId,gigName:g?g.name:'No gig',gigDate:g?g.date:today(),started:new Date().toISOString(),dur:0,bytes:0,mime:'',state:'rec',marks:[],log:[],parts:[]};
   Object.assign(setRec,{meta,t0:performance.now(),stopping:false,pending:[],alarm:'',quietSince:performance.now()});
-  await recPut(meta);
+  meta.mic=micReport();await recPut(meta);
   if(!startPart()){toast('Recording could not start');meta.state='done';await recPut(meta);setRec.meta=null;return}
   meta.mime=meta.parts[0].mime;
   clearInterval(setRec.watch);setRec.watch=setInterval(recWatch,2000);
@@ -1295,7 +1335,7 @@ function renderRecHealth(){
   h.textContent=setRec.alarm||`✓ Saving every 5 s · last save ${ago} s ago`+(m.parts.length>1?` · restarted ${m.parts.length-1}×, audio before each restart is safe`:'');
   $('recBadge').classList.toggle('alarm',!!setRec.alarm);
 }
-function renderRecUI(){const on=!!setRec.meta,m=setRec.meta;$('recBadge').hidden=!on;$('recLive').hidden=!on;$('recNew').hidden=on;if(on&&m){$('recLiveName').textContent=`Recording · ${m.label} · ${m.gigName}`;renderRecHealth()}
+function renderRecUI(){const on=!!setRec.meta,m=setRec.meta;{const r=m&&m.mic,e=$('recMic');e.textContent=r?r.text:'';e.className='health'+(r&&!r.ok?' bad':'')}$('recBadge').hidden=!on;$('recLive').hidden=!on;$('recNew').hidden=on;if(on&&m){$('recLiveName').textContent=`Recording · ${m.label} · ${m.gigName}`;renderRecHealth()}
   if(!on){const g=curGig();$('recKind').value=g&&g.date===today()?'Gig night':'Practice'}}
 $('recStartBtn').onclick=()=>setRecStart();
 $('recEnd').onclick=()=>arm($('recEnd'),'Tap again to stop',3500,()=>setRecStop());
@@ -1347,7 +1387,7 @@ async function openRec(r){
   if(setRec.meta&&setRec.meta.id===r.id){toast('Still recording · stop it first');return}
   $('player').hidden=false;$('plTitle').textContent=(r.label||'Recording')+' · '+new Date(r.started).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
   plRec=r;plPart=-1;plParts=await partBlobs(r);
-  $('plMeta').textContent=`${new Date(r.started).toLocaleString()} · ${fmtHMS(r.dur)} · ${fmtMB(r.bytes)}`+(r.state!=='done'?' · cut short, saved up to the last 5 s':'');
+  $('plMeta').textContent=`${new Date(r.started).toLocaleString()} · ${fmtHMS(r.dur)} · ${fmtMB(r.bytes)}`+(r.mic?' · '+r.mic.label+(r.mic.settings&&r.mic.settings.sampleRate?' '+Math.round(r.mic.settings.sampleRate/1000)+' kHz':''):'')+(r.state!=='done'?' · cut short, saved up to the last 5 s':'');
   const PS=$('plPartSel');PS.innerHTML='';PS.hidden=plParts.length<2;
   plParts.forEach((pt,k)=>{const b=document.createElement('button');b.textContent=`Part ${k+1} · from ${fmtHMS(pt.at)}`;b.onclick=()=>plLoad(k,0,false);PS.append(b)});
   if(!plParts.length){$('plMarks').innerHTML='<span class="muted">No audio was saved in this recording.</span>';return}
