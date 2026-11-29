@@ -272,6 +272,7 @@ canvas{width:100%;display:block;border-radius:10px;background:var(--panel);borde
       <div class="mapnow"><b id="mapNow">Song map</b><span id="mapNext"></span></div>
       <div class="mapalert off" id="mapAlert">·</div>
       <div class="grid3"><button class="btn" id="mapBack">◀ 1 bar</button><button class="btn" id="mapLearn">🎧 Learn</button><button class="btn" id="mapFwd">1 bar ▶</button></div>
+      <label class="check" id="mapDlBox"><input type="checkbox" id="mapDl" checked> Learn with drums removed (play along)</label>
       <span class="muted" id="mapHint"></span>
     </div>
     <div class="bpmrow"><button class="btn adj" id="shMinus" aria-label="Minus 1 BPM">−1</button><div class="bpmbig"><div><span class="v" id="shBpm">0</span> <span class="u">BPM</span></div><span class="pill" id="shCf">estimate</span></div><button class="btn adj" id="shPlus" aria-label="Plus 1 BPM">+1</button></div>
@@ -787,7 +788,7 @@ function renderMapBox(){
   const s=songs[cur];curMap=songMap(s);$('mapBox').hidden=!curMap;if(!curMap)return;
   const st=$('mapStrip');st.querySelectorAll('button').forEach(b=>b.remove());
   curMap.sections.forEach((x,k)=>{const b=document.createElement('button');b.style.setProperty('--b',x.bars);b.style.setProperty('--c',secColor(x));b.textContent=x.name;b.setAttribute('aria-label',`${x.name}, ${x.bars} bars`);b.onclick=()=>mapJump(k);st.insertBefore(b,$('mapPh'))});
-  $('mapLearn').hidden=!curMap.ref;$('mapLearn').textContent=eng.owner==='learn'?'■ Stop':'🎧 Learn';
+  $('mapLearn').hidden=!curMap.ref;$('mapDlBox').hidden=!(curMap.ref&&curMap.ref.drumless);$('mapLearn').textContent=eng.owner==='learn'?'■ Stop':'🎧 Learn';
   $('mapHint').textContent=(curMap.draft?'Draft map from '+(repoMaps[mapKey(s.name)].from||'a recording')+' · fix it in ✎ Edit. ':'')+`${curMap.sections.length} parts · ${curMap.total} bars. Tap a part to jump there.`;
   mapShow(null);
 }
@@ -819,11 +820,11 @@ function mapShow(pos){
 }
 async function learnStart(fromBar){
   const s=songs[cur];if(!curMap||!curMap.ref)return;stopAll();
-  const url=curMap.ref.audio;let buf=refCache.get(url);
+  const url=curMap.ref.drumless&&$('mapDl').checked?curMap.ref.drumless:curMap.ref.audio;let buf=refCache.get(url);
   if(!buf){$('mapLearn').textContent='Loading…';try{const ab=await (await fetch(url)).arrayBuffer();buf=await decodeAudio(ab);refCache.set(url,buf)}catch(e){toast('Could not load the practice take');renderMapBox();return}}
   const c=await live(),B=curMap.ref.bars,off=Math.max(0,fromBar>0?B[Math.min(B.length-1,Math.floor(fromBar))]-barDur({bpb:s.bpb,bpm:curMap.ref.bpm||s.bpm||100}):0),t0=c.currentTime+0.1;
   playBuf(buf,t0,off,buf.duration-off);Object.assign(eng,{running:true,owner:'learn',lt0:t0,loff:off,endAt:t0+buf.duration-off,beats:[]});
-  renderMapBox();renderShowState(`<span class="g">Learning</span> · ${esc(curMap.ref.label||'practice take')}`);wake();
+  renderMapBox();renderShowState(`<span class="g">Learning</span> · ${esc(curMap.ref.label||'practice take')}`+(url===curMap.ref.drumless?' · no drums':''));wake();
 }
 function mapJump(k){
   if(!curMap)return;const x=curMap.sections[k];
@@ -831,6 +832,7 @@ function mapJump(k){
   if(eng.owner==='show'&&eng.map){const p=mapPos();if(p==null)return;const raw=p-eng.map.shift;eng.map.shift=x.start-Math.ceil(raw-0.02);toast(`${x.name} from the next bar 1`);return}
   toast('Start the song first, or tap 🎧 Learn');
 }
+$('mapDl').checked=store.get('mapDl',true);$('mapDl').onchange=()=>{store.set('mapDl',$('mapDl').checked);if(eng.owner==='learn'){const p=mapPos();learnStart(Math.max(0,Math.floor(p||0)))}};
 $('mapLearn').onclick=()=>{if(eng.owner==='learn'){stopAll();renderMapBox();return}learnStart(0)};
 $('mapBack').onclick=()=>{if(eng.owner==='learn'){const p=mapPos();learnStart(Math.max(0,Math.floor(p||0)-1));return}if(eng.map){eng.map.shift-=1;lastMapTxt=''}};
 $('mapFwd').onclick=()=>{if(eng.owner==='learn'){const p=mapPos();learnStart(Math.floor(p||0)+1);return}if(eng.map){eng.map.shift+=1;lastMapTxt=''}};
