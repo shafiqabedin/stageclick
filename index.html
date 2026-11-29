@@ -113,6 +113,15 @@ label.btn{display:flex;align-items:center;justify-content:center;box-sizing:bord
 input[type=range]{width:100%;accent-color:var(--tally)}
 .check{display:flex;gap:10px;align-items:center;font-size:15px}
 .check input{width:22px;height:22px;accent-color:var(--tally);flex:none}
+.mapbox{display:flex;flex-direction:column;gap:8px}
+.mapstrip{position:relative;display:flex;gap:2px;height:46px}
+.mapstrip button{flex:var(--b) 1 0;min-width:5px;border:0;border-radius:6px;background:var(--c);color:#0e0f12;font:700 11px var(--body);overflow:hidden;white-space:nowrap;padding:0 3px;text-overflow:clip;opacity:.9}
+.mapstrip button.done{opacity:.3}.mapstrip button.now{opacity:1;box-shadow:0 0 0 2px var(--fg)}
+.mapstrip .ph{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--fg);border-radius:2px;pointer-events:none}
+.mapnow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:var(--display);font-weight:800;font-size:28px;line-height:1.05;text-transform:uppercase}
+.mapnow span{color:var(--dim);font-size:22px;text-align:right}
+.mapalert{font-family:var(--display);font-weight:800;font-size:44px;line-height:1.1;text-align:center;text-transform:uppercase;border-radius:12px;padding:4px;background:var(--tally);color:#1a1200}
+.mapalert.off{visibility:hidden}.mapalert.stop{background:var(--down);color:#fff;animation:blink .5s steps(2) infinite}
 /* recordings */
 audio{width:100%}
 .mk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0;font-size:16px}
@@ -258,6 +267,13 @@ canvas{width:100%;display:block;border-radius:10px;background:var(--panel);borde
       <textarea id="shCueText" rows="3" placeholder="e.g. Groove in after the intro · backbeat at verse 2"></textarea>
       <div class="grid2"><button class="btn primary" id="shCueSave">Save note</button><button class="btn" id="shCueCancel">Cancel</button></div>
     </div>
+    <div class="mapbox" id="mapBox" hidden>
+      <div class="mapstrip" id="mapStrip"><i class="ph" id="mapPh" hidden></i></div>
+      <div class="mapnow"><b id="mapNow">Song map</b><span id="mapNext"></span></div>
+      <div class="mapalert off" id="mapAlert">·</div>
+      <div class="grid3"><button class="btn" id="mapBack">◀ 1 bar</button><button class="btn" id="mapLearn">🎧 Learn</button><button class="btn" id="mapFwd">1 bar ▶</button></div>
+      <span class="muted" id="mapHint"></span>
+    </div>
     <div class="bpmrow"><button class="btn adj" id="shMinus" aria-label="Minus 1 BPM">−1</button><div class="bpmbig"><div><span class="v" id="shBpm">0</span> <span class="u">BPM</span></div><span class="pill" id="shCf">estimate</span></div><button class="btn adj" id="shPlus" aria-label="Plus 1 BPM">+1</button></div>
     <div class="grid3">
       <button class="btn" id="shTap">Tap</button>
@@ -295,6 +311,7 @@ canvas{width:100%;display:block;border-radius:10px;background:var(--panel);borde
     <div class="row"><button class="btn" id="edBack">◀ Back</button><span class="grow"></span><span class="pill ex" id="edEx" hidden>Example</span></div>
     <div class="field"><label class="label" for="edName">Song name</label><input type="text" id="edName" autocomplete="off"></div>
     <div class="field"><label class="label" for="edCue">Note · shown big on the Show screen</label><textarea id="edCue" rows="3" placeholder="e.g. Groove in after the intro · backbeat at verse 2"></textarea></div>
+    <div class="field"><label class="label" for="edMap">Song map · one part per line: name + bars</label><textarea id="edMap" rows="6" placeholder="Intro 8&#10;Verse 16&#10;Chorus 8&#10;STOP 2 beats&#10;Chorus 8"></textarea><span class="muted" id="edMapInfo">Leave empty for no map. Write “STOP 2 beats” for a stop.</span></div>
     <div class="grid2" id="edSrc">
       <button class="btn primary" id="edRec">● Record</button>
       <label class="btn" style="text-align:center" for="edFile" id="edAttach">Add a recording for this song</label>
@@ -418,7 +435,7 @@ function blip(t){
 function clickBars(s){const v=$('clickLen').value;return v==='all'?Infinity:Math.max(1,Math.ceil(+v/barDur(s)))}
 /* opt: countEnd (count-in ends / groove starts), grooveEnd, stopAt, overlay, owner, cBars, gBars, kBars */
 function startClick(t0,bpm,bpb,opt){
-  Object.assign(eng,{running:true,bpm,bpb,next:t0,beat:0,beats:[],overlay:opt.overlay,countEnd:opt.countEnd||0,grooveEnd:opt.grooveEnd||0,stopAt:opt.stopAt||Infinity,owner:opt.owner,t0,cBars:opt.cBars||0,gBars:opt.gBars||0,kBars:opt.kBars,endAt:null});
+  Object.assign(eng,{silentAfter:opt.silentAfter||0,map:opt.map||null,running:true,bpm,bpb,next:t0,beat:0,beats:[],overlay:opt.overlay,countEnd:opt.countEnd||0,grooveEnd:opt.grooveEnd||0,stopAt:opt.stopAt||Infinity,owner:opt.owner,t0,cBars:opt.cBars||0,gBars:opt.gBars||0,kBars:opt.kBars,endAt:null});
   tick();clearInterval(eng.timer);eng.timer=setInterval(tick,25);
 }
 function tick(){
@@ -427,7 +444,8 @@ function tick(){
     if(eng.next>=eng.stopAt-0.002){clearInterval(eng.timer);eng.endAt=eng.stopAt;break}
     const inC=eng.next<eng.countEnd-0.005,inG=!inC&&eng.next<eng.grooveEnd-0.005;
     const snd=$('sound').value,one=eng.beat%eng.bpb===0;
-    if((inC||!inG||eng.overlay)&&(snd==='all'||(snd==='one'&&one)))blip(eng.next);
+    const quiet=eng.silentAfter&&eng.next>=eng.silentAfter-0.002;
+    if(!quiet&&(inC||!inG||eng.overlay)&&(snd==='all'||(snd==='one'&&one)))blip(eng.next);
     eng.beats.push({t:eng.next,b:eng.beat,p:inC?'c':inG?'g':'k'});
     eng.beat++;eng.next+=60/eng.bpm;
   }
@@ -443,8 +461,8 @@ function playBuf(buf,t0,offset,dur){
 function stopAll(){
   eng.running=false;clearInterval(eng.timer);
   if(eng.src){try{eng.src.stop()}catch(e){}eng.src=null}
-  eng.beats=[];eng.owner=null;eng.endAt=null;
-  renderShowState();setLights(-1);drawZoom();
+  eng.beats=[];eng.owner=null;eng.endAt=null;eng.map=null;
+  renderShowState();if(typeof curMap!=='undefined'&&curMap){lastMapTxt='';mapShow(null);$('mapLearn').textContent='🎧 Learn'}setLights(-1);drawZoom();
 }
 
 /* ---------- BPM detection ---------- */
@@ -688,7 +706,7 @@ function renderShow(){
   $('shCue').hidden=!s.cue;$('shCue').textContent=s.cue||'';$('shCueBox').hidden=true;$('shCueEdit').hidden=false;$('shCueEdit').textContent=s.cue?'✎ Edit note':'✎ Add a note for this song';
   $('shPrev').disabled=cur===0;$('shNext').disabled=!n;
   lastLit=-2;const lt=$('lights');lt.innerHTML='';for(let i=0;i<s.bpb;i++){const d=document.createElement('i');if(!i)d.className='one';lt.append(d)}
-  mic.est=[];renderBand();renderShowState();
+  mic.est=[];renderBand();renderMapBox();renderShowState();
 }
 function renderCf(){
   const s=songs[cur],p=$('shCf'),b=$('shConfirm');if(!s){p.hidden=true;return}
@@ -696,11 +714,15 @@ function renderCf(){
   b.disabled=!s.bpm;b.classList.toggle('ok',!!s.confirmed);b.textContent=s.confirmed?'✓ Confirmed':'✓ Confirm';
 }
 let lastState='';
-function renderShowState(txt){const h=txt||'Ready';if(h!==lastState){$('shState').innerHTML=h;lastState=h}const go=$('shGo');const playing=eng.running&&eng.owner==='show';go.classList.toggle('stop',playing);const s=songs[cur];go.textContent=playing?'Stop':!s||!s.bpm?'Set the BPM first':!s.clip?'Click only · no groove':'Play groove → click'}
+function renderShowState(txt){const h=txt||'Ready';if(h!==lastState){$('shState').innerHTML=h;lastState=h}const go=$('shGo');const playing=eng.running&&eng.owner==='show';go.classList.toggle('stop',playing);const s=songs[cur];go.textContent=playing?'Stop':!s||!s.bpm?'Set the BPM first':songMap(s)?'Count in → song map':!s.clip?'Click only · no groove':'Play groove → click';go.classList.toggle('noclip',!!s&&!s.clip&&!songMap(s))}
 let lastLit=-2;
 function setLights(k){if(k===lastLit)return;lastLit=k;[...$('lights').children].forEach((d,i)=>d.classList.toggle('on',i===k))}
 async function startShow(withGroove){
   stopAll();const s=songs[cur];if(!s||!s.bpm)return;
+  const M=withGroove&&songMap(s);
+  if(M){const c=await live(),bd=barDur(s),ci=Math.max(1,+$('countIn').value||0),t0=c.currentTime+0.15,ss=t0+ci*bd,kb=clickBars(s);
+    startClick(t0,s.bpm,s.bpb,{countEnd:ss,owner:'show',cBars:ci,gBars:0,kBars:M.total,stopAt:ss+M.total*bd+0.05,silentAfter:isFinite(kb)?ss+kb*bd:0,map:{b0:ci*s.bpb,shift:0}});
+    renderShowState('<span class="g">Count-in</span>');wake();recMark(s);return}
   const c=await live(),bd=barDur(s),ci=withGroove?(+$('countIn').value||0):0,t0=c.currentTime+0.15,gs=t0+ci*bd;
   const groove=withGroove&&s.clip,dur=groove?grooveDur(s):0,kb=clickBars(s);
   if(groove)playBuf(clipBuffer(s),gs,0,dur);
@@ -742,6 +764,78 @@ $('shNext').onclick=()=>{stopAll();showTaps=[];if(cur<songs.length-1){cur++;rend
 $('volClick').oninput=$('volGroove').oninput=()=>{applyVol();store.set('vol',[+$('volClick').value,+$('volGroove').value])};
 $('overlay').onchange=()=>{store.set('overlay',$('overlay').checked);eng.overlay=$('overlay').checked};
 
+
+/* ---------- song map: sections + bar counts; shows "what's next" while you play, and a Learn player ---------- */
+let repoMaps={};const refCache=new Map();
+const mapKey=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+function parseMap(txt){
+  const out=[];for(const raw of String(txt||'').split(/\n|·|\//)){const l=raw.trim();if(!l)continue;
+    const m=/^(.*?)[\s:x×-]*(\d+(?:\.\d+)?)\s*(beats?|b)?$/i.exec(l);if(!m||!m[1].trim())return null;
+    const n=+m[2],bars=m[3]?n/4:n;if(!(bars>0))return null;out.push({name:m[1].trim(),bars})}
+  return out.length?out:null;
+}
+const mapText=secs=>secs.map(x=>`${x.name} ${x.bars}`).join('\n');
+function songMap(s){
+  if(!s)return null;const r=repoMaps[mapKey(s.name)];
+  const secs=s.mapText?parseMap(s.mapText):r&&r.sections;if(!secs||!secs.length)return null;
+  let a=0;const S=secs.map(x=>{const o={...x,start:a,stop:/stop|break/i.test(x.name)};a+=x.bars;return o});
+  return{sections:S,total:a,ref:r&&r.ref,draft:!s.mapText&&r&&r.draft,mine:!!s.mapText};
+}
+const secColor=x=>x.stop?'var(--down)':({intro:'#8e919a',outro:'#8e919a',verse:'#6aa9ff',chorus:'#ffb000',hook:'#ffb000',bridge:'#c48cff',solo:'#5bd38a',interlude:'#4fc7c7'})[(x.name.toLowerCase().match(/[a-z]+/)||[''])[0]]||'#e98bb5';
+let curMap=null;
+function renderMapBox(){
+  const s=songs[cur];curMap=songMap(s);$('mapBox').hidden=!curMap;if(!curMap)return;
+  const st=$('mapStrip');st.querySelectorAll('button').forEach(b=>b.remove());
+  curMap.sections.forEach((x,k)=>{const b=document.createElement('button');b.style.setProperty('--b',x.bars);b.style.setProperty('--c',secColor(x));b.textContent=x.name;b.setAttribute('aria-label',`${x.name}, ${x.bars} bars`);b.onclick=()=>mapJump(k);st.insertBefore(b,$('mapPh'))});
+  $('mapLearn').hidden=!curMap.ref;$('mapLearn').textContent=eng.owner==='learn'?'■ Stop':'🎧 Learn';
+  $('mapHint').textContent=(curMap.draft?'Draft map from '+(repoMaps[mapKey(s.name)].from||'a recording')+' · fix it in ✎ Edit. ':'')+`${curMap.sections.length} parts · ${curMap.total} bars. Tap a part to jump there.`;
+  mapShow(null);
+}
+function mapPos(){
+  if(!curMap||!ctx||!eng.running)return null;const now=ctx.currentTime;
+  if(eng.owner==='learn'){const B=curMap.ref.bars,t=now-eng.lt0+eng.loff;if(t<B[0])return (t-B[0])/((B[1]-B[0])||2);
+    let i=0;while(i<B.length-2&&B[i+1]<=t)i++;return Math.min(curMap.total,i+(t-B[i])/(B[i+1]-B[i]))}
+  if(eng.owner==='show'&&eng.map){let last=null;for(const b of eng.beats){if(b.t<=now)last=b;else break}if(!last)return -eng.cBars;
+    const beat=last.b-eng.map.b0+Math.min(1,(now-last.t)*eng.bpm/60);return beat/eng.bpb+eng.map.shift}
+  return null;
+}
+let lastMapTxt='';
+function mapShow(pos){
+  if(!curMap)return;const S=curMap.sections,ph=$('mapPh'),al=$('mapAlert'),bpb=(songs[cur]||{}).bpb||4;
+  ph.style.left=pos==null?'0':`calc(${Math.max(0,Math.min(1,pos/curMap.total))*100}% - 1px)`;ph.hidden=pos==null;
+  let now='Song map',next='',alert='',stop=false,k=-1;
+  if(pos!=null&&pos<0){const b=Math.ceil(-pos*bpb);now='Count-in';next=`${S[0].name} in ${b} beat${b>1?'s':''}`;if(-pos<=1){alert=`${S[0].name} · ${b}`}}
+  else if(pos!=null){k=S.findIndex(x=>pos<x.start+x.bars);if(k<0){now='End';k=S.length}
+    else{const x=S[k],n=S[k+1],left=x.start+x.bars-pos,bar=Math.floor(pos-x.start)+1;
+      now=`${x.name} · ${bar}/${Math.ceil(x.bars)}`;
+      next=n?`${n.name} in ${left>1?Math.ceil(left)+' bars':Math.ceil(left*bpb)+' beats'}`:`End in ${Math.ceil(left)}`;
+      if(x.stop){alert='STOP';stop=true}
+      else if(n&&n.stop&&left<=2){alert=`STOP in ${left>1?'2 bars':Math.ceil(left*bpb)}`;stop=true}
+      else if(n&&left<=1)alert=`${n.name} · ${Math.ceil(left*bpb)}`}}
+  const key=now+'|'+next+'|'+alert+'|'+k;if(key===lastMapTxt)return;lastMapTxt=key;
+  $('mapNow').textContent=now;$('mapNext').textContent=next;
+  al.textContent=alert||'·';al.classList.toggle('off',!alert);al.classList.toggle('stop',stop);
+  [...$('mapStrip').querySelectorAll('button')].forEach((b,i)=>{b.classList.toggle('done',i<k);b.classList.toggle('now',i===k)});
+}
+async function learnStart(fromBar){
+  const s=songs[cur];if(!curMap||!curMap.ref)return;stopAll();
+  const url=curMap.ref.audio;let buf=refCache.get(url);
+  if(!buf){$('mapLearn').textContent='Loading…';try{const ab=await (await fetch(url)).arrayBuffer();buf=await decodeAudio(ab);refCache.set(url,buf)}catch(e){toast('Could not load the practice take');renderMapBox();return}}
+  const c=await live(),B=curMap.ref.bars,off=Math.max(0,fromBar>0?B[Math.min(B.length-1,Math.floor(fromBar))]-barDur({bpb:s.bpb,bpm:curMap.ref.bpm||s.bpm||100}):0),t0=c.currentTime+0.1;
+  playBuf(buf,t0,off,buf.duration-off);Object.assign(eng,{running:true,owner:'learn',lt0:t0,loff:off,endAt:t0+buf.duration-off,beats:[]});
+  renderMapBox();renderShowState(`<span class="g">Learning</span> · ${esc(curMap.ref.label||'practice take')}`);wake();
+}
+function mapJump(k){
+  if(!curMap)return;const x=curMap.sections[k];
+  if(eng.owner==='learn'){learnStart(x.start);return}
+  if(eng.owner==='show'&&eng.map){const p=mapPos();if(p==null)return;const raw=p-eng.map.shift;eng.map.shift=x.start-Math.ceil(raw-0.02);toast(`${x.name} from the next bar 1`);return}
+  toast('Start the song first, or tap 🎧 Learn');
+}
+$('mapLearn').onclick=()=>{if(eng.owner==='learn'){stopAll();renderMapBox();return}learnStart(0)};
+$('mapBack').onclick=()=>{if(eng.owner==='learn'){const p=mapPos();learnStart(Math.max(0,Math.floor(p||0)-1));return}if(eng.map){eng.map.shift-=1;lastMapTxt=''}};
+$('mapFwd').onclick=()=>{if(eng.owner==='learn'){const p=mapPos();learnStart(Math.floor(p||0)+1);return}if(eng.map){eng.map.shift+=1;lastMapTxt=''}};
+(async()=>{try{const r=await fetch('maps/index.json',{cache:'no-store'});if(r.ok)repoMaps=await r.json()}catch(e){}if(view==='show')renderShow()})();
+
 /* ---------- animation loop ---------- */
 let badgeT=0;
 function frame(){
@@ -751,12 +845,15 @@ function frame(){
   const now=ctx.currentTime;
   if(eng.endAt&&now>=eng.endAt){stopAll();return}
   let last=null;for(const b of eng.beats){if(b.t<=now)last=b;else break}
+  if(curMap&&view==='show'&&(eng.owner==='learn'||eng.map))mapShow(mapPos());
+  if(eng.owner==='learn'){const p=mapPos();if(p!=null){const bpb=(songs[cur]||{}).bpb||4,f=p-Math.floor(p),bt=Math.floor(f*bpb);setLights(f*bpb-bt<0.25?bt:-1)}return}
   if(eng.owner==='show'){
     if(!last){setLights(-1);return}
     const lit=now-last.t<0.12?last.b%eng.bpb:-1;setLights(lit);
     const bar=Math.floor(last.b/eng.bpb)+1,s=songs[cur];
     renderShowState(last.p==='c'?`<span class="g">Count-in</span> · bar ${bar} of ${eng.cBars} &nbsp;<span class="ci">${last.b%eng.bpb+1}</span>`:
       last.p==='g'?`<span class="g">Groove</span> · bar ${bar-eng.cBars} of ${eng.gBars}`:
+      eng.map?`<span class="g">Song map</span> · `+(eng.silentAfter&&now>=eng.silentAfter?'click silent · lights only':'click on'):
       `Click · bar ${bar-eng.cBars-eng.gBars}`+(isFinite(eng.kBars)?` of ${eng.kBars}`:''));
   }else if(eng.owner==='edit')drawZoom(now);
 }
@@ -795,7 +892,7 @@ function snap(s,t,buf){
   while(v<0)v+=bd;while(v+grooveDur(s)>buf.length/buf.sampleRate&&v-bd>=0)v-=bd;return v;
 }
 function openEditorUI(){
-  const s=ed.song;$('edName').value=s.name;$('edCue').value=s.cue||'';$('meter').value=String(s.bpb);$('bars').value=String(s.bars);$('edEx').hidden=!s.example;
+  const s=ed.song;$('edName').value=s.name;$('edCue').value=s.cue||'';{const r=repoMaps[mapKey(s.name)];$('edMap').value=s.mapText||(r?mapText(r.sections):'');$('edMapInfo').textContent=s.mapText?'Your own map.':r?'Claude\'s '+(r.draft?'draft ':'')+'map from '+(r.from||'a recording')+'. Edit it to make it yours.':'Leave empty for no map. Write “STOP 2 beats” for a stop.'}$('meter').value=String(s.bpb);$('bars').value=String(s.bars);$('edEx').hidden=!s.example;
   delArm(false);show('edit');peaks=null;requestAnimationFrame(()=>{refreshEditor()});
 }
 function refreshEditor(){
@@ -846,6 +943,7 @@ $('edCheck').onclick=async()=>{
 $('edBack').onclick=()=>{stopAll();show('set')};
 $('edSave').onclick=async()=>{
   stopAll();const s=ed.song;s.name=($('edName').value.trim()||'Untitled song');s.gigId=s.gigId||gigId;
+  {const t=$('edMap').value.trim(),r=repoMaps[mapKey(s.name)];if(t&&!parseMap(t)){toast('Song map: each line needs a name and a number, like “Verse 16”');return}s.mapText=t&&!(r&&t===mapText(r.sections))?t:''}
   if(ed.buf&&s.bpm)s.clip=clipFrom(ed.buf,s.startT,grooveDur(s));s.rev=(s.rev||0)+1;
   try{
     await dbPut(s);
@@ -952,10 +1050,10 @@ async function loadGig(g){
 }
 
 /* ---------- backup / restore / copy ---------- */
-const settingsOf=s=>({name:s.name,bpm:s.bpm,bpb:s.bpb,bars:s.bars,gridT:s.gridT,startT:s.startT,order:s.order,note:s.note||'',cue:s.cue||'',confirmed:s.confirmed||null});
+const settingsOf=s=>({mapText:s.mapText||'',name:s.name,bpm:s.bpm,bpb:s.bpb,bars:s.bars,gridT:s.gridT,startT:s.startT,order:s.order,note:s.note||'',cue:s.cue||'',confirmed:s.confirmed||null});
 $('copyList').onclick=()=>{
   const g=curGig();
-  const txt=(g?`${g.name} · ${g.date}\n`:'')+songs.map((s,i)=>`${i+1}. ${s.name} — ${s.bpm?fmtBpm(s.bpm)+' BPM'+(s.confirmed?' ✓':''):'BPM not set'} · ${s.bpb}/bar${s.cue?' · NOTE: '+s.cue.replace(/\n/g,' / '):''}`).join('\n');
+  const txt=(g?`${g.name} · ${g.date}\n`:'')+songs.map((s,i)=>`${i+1}. ${s.name} — ${s.bpm?fmtBpm(s.bpm)+' BPM'+(s.confirmed?' ✓':''):'BPM not set'} · ${s.bpb}/bar${s.cue?' · NOTE: '+s.cue.replace(/\n/g,' / '):''}${s.mapText?' · MAP: '+s.mapText.replace(/\n/g,' / '):''}`).join('\n');
   navigator.clipboard.writeText(txt).then(()=>toast('BPM list copied'),()=>toast('Copy failed'));
 };
 $('saveBackup').onclick=async()=>{
