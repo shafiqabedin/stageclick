@@ -5,111 +5,110 @@
   {
    "n": 1,
    "name": "Mary Ann",
-   "bpm": 163,
+   "bpm": 166,
    "bpb": 4,
    "bars": 4,
    "clip": "clips/01_mary-ann.mp3",
-   "source": "practice 2026-11-15 @ 4:38",
-   "note": "takes: 163, 163, 162"
+   "source": "drum clip 2026-12-05 (module headphone out, enhanced)",
+   "note": "was 163 at band practice"
   },
   {
    "n": 2,
-   "name": "Rolling in the Deep",
-   "bpm": null,
-   "bpb": 4,
-   "bars": 4,
-   "note": "not in the Nov 15 practice"
-  },
-  {
-   "n": 3,
-   "name": "Mon Shudhu Mon",
-   "bpm": 100,
-   "bpb": 4,
-   "bars": 4,
-   "confirmed": "2026-11-12 band run-through",
-   "clip": "clips/03_mon-shudhu-mon.mp3",
-   "source": "rehearsal 2026-11-09 @ 0:30",
-   "note": "from Dibitio gig"
-  },
-  {
-   "n": 4,
-   "name": "Girl on Fire",
-   "bpm": null,
-   "bpb": 4,
-   "bars": 4,
-   "note": "not in the Nov 15 practice"
-  },
-  {
-   "n": 5,
-   "name": "Ural Debo Akashe",
-   "bpm": null,
-   "bpb": 4,
-   "bars": 4,
-   "note": "not in the Nov 15 practice"
-  },
-  {
-   "n": 6,
-   "name": "Chaite Paro 2",
-   "bpm": 147,
-   "bpb": 4,
-   "bars": 4,
-   "clip": "clips/06_chaite-paro-2.mp3",
-   "source": "practice 2026-11-15 @ 0:45"
-  },
-  {
-   "n": 7,
-   "name": "Pagla Hawa",
-   "bpm": 117,
-   "bpb": 4,
-   "bars": 4,
-   "clip": "clips/07_pagla-hawa.mp3",
-   "source": "practice 2026-11-15 @ 22:32",
-   "note": "takes: 122, 119, 116, 115"
-  },
-  {
-   "n": 8,
-   "name": "Baba Bole Chele Nam Korbe",
+   "name": "Abar Elo Je Shondha",
    "bpm": 89,
    "bpb": 4,
    "bars": 4,
-   "clip": "clips/08_baba-bole-chele-nam-korbe.mp3",
-   "source": "practice 2026-11-15 @ 38:09",
-   "note": "takes: 89, 89, 89"
+   "clip": "clips/02_abar-elo-je-shondha.mp3",
+   "source": "drum clip 2026-12-05 (module headphone out, enhanced)",
+   "aka": [
+    "Abar Elo Je Sondha"
+   ],
+   "note": "was 95 at band practice"
   },
   {
-   "n": 9,
-   "name": "Summer of '69",
-   "bpm": null,
-   "bpb": 4,
-   "bars": 4,
-   "note": "not in the Nov 15 practice"
-  },
-  {
-   "n": 10,
-   "name": "Sraboner Megh",
-   "bpm": 140,
-   "bpb": 4,
-   "bars": 4,
-   "confirmed": "2026-11-12 band run-through",
-   "note": "from Dibitio gig"
-  },
-  {
-   "n": 11,
-   "name": "Abar Elo Je Sondha",
-   "bpm": 95,
-   "bpb": 4,
-   "bars": 4,
-   "confirmed": "2026-11-12 band run-through",
-   "note": "from Dibitio gig"
-  },
-  {
-   "n": 12,
+   "n": 3,
    "name": "Jadu",
    "bpm": 93,
    "bpb": 4,
    "bars": 4,
-   "clip": "clips/12_jadu.mp3",
-   "source": "practice 2026-11-15 @ 31:06"
+   "clip": "clips/03_jadu.mp3",
+   "source": "drum clip 2026-12-05 (module headphone out, enhanced)"
+  },
+  {
+   "n": 4,
+   "name": "Mon Shudhu Mon Chuyeche",
+   "bpm": 88,
+   "bpb": 4,
+   "bars": 4,
+   "clip": "clips/04_mon-shudhu-mon-chuyeche.mp3",
+   "source": "drum clip 2026-12-05 (module headphone out, enhanced)",
+   "aka": [
+    "Mon Shudhu Mon"
+   ],
+   "note": "was 100 at band practice"
+  },
+  {
+   "n": 5,
+   "name": "Papa Kehte Hain (Baba Bole Chele)",
+   "bpm": 89,
+   "bpb": 4,
+   "bars": 4,
+   "clip": "clips/05_papa-kehte-hain-baba-bole-chele.mp3",
+   "source": "drum clip 2026-12-05 (module headphone out, enhanced)",
+   "aka": [
+    "Baba Bole Chele Nam Korbe",
+    "Papa Kehte Hain"
+   ]
+  },
+  {
+   "n": 6,
+   "name": "Rolling in the Deep",
+   "bpm": 105,
+   "bpb": 4,
+   "bars": 4,
+   "clip": "clips/06_rolling-in-the-deep.mp3",
+   "source": "drum clip 2026-12-05 (module headphone out, enhanced)"
+  },
+  {
+   "n": 7,
+   "name": "From the Start",
+   "bpm": 163,
+   "bpb": 4,
+   "bars": 4,
+   "clip": "clips/07_from-the-start.mp3",
+   "source": "drum clip 2026-12-05 (module headphone out, enhanced)",
+   "note": "was 158 at band practice"
+  },
+  {
+   "n": 8,
+   "name": "Shei Tumi",
+   "bpm": 147,
+   "bpb": 4,
+   "bars": 4,
+   "clip": "clips/08_shei-tumi.mp3",
+   "source": "drum clip 2026-12-05 (module headphone out, enhanced)"
+  },
+  {
+   "n": 9,
+   "name": "Chaite Paro 2",
+   "bpm": 159,
+   "bpb": 4,
+   "bars": 4,
+   "clip": "clips/09_chaite-paro-2.mp3",
+   "source": "drum clip 2026-12-05 (module headphone out, enhanced)",
+   "note": "was 147 at band practice"
+  },
+  {
+   "n": 10,
+   "name": "Summer of '69",
+   "bpm": 139,
+   "bpb": 4,
+   "bars": 4,
+   "clip": "clips/10_summer-of-69.mp3",
+   "source": "drum clip 2026-12-05 (module headphone out, enhanced)",
+   "aka": [
+    "Summer of 69"
+   ]
   }
  ]
 }

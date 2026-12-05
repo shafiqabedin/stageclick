@@ -936,10 +936,13 @@ async function loadGig(g){
   try{
     const base='gigs/'+g.id+'/',sl=await (await fetch(base+'setlist.json',{cache:'no-store'})).json(),out=[];
     let G=gigs.find(x=>x.src===g.id);
+    // keep notes typed on the phone: match old songs by name (or a listed alias) so Reload doesn't erase them
+    const nk=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,''),oldNotes=new Map();
+    if(G&&db)for(const o of (await dbSongsOf(G.id)||[]))if(o.cue)oldNotes.set(nk(o.name),o.cue);
     if(!G){G={id:uid('g'),name:sl.gig||g.name,date:sl.date||g.date,src:g.id,created:Date.now()};gigs.push(G)}
     for(const [i,x] of sl.songs.entries()){
       gs.textContent=`Loading ${i+1} of ${sl.songs.length}: ${x.name}`;
-      const s={id:uid('s'),gigId:G.id,name:x.name,bpm:x.bpm||null,bpb:x.bpb||4,bars:x.bars||4,gridT:0,startT:0,order:i,rev:1,gig:g.id,note:x.note||'',cue:x.cue||'',confirmed:x.bpm&&x.confirmed?String(x.confirmed):null,fileName:'',audio:null,clip:null};
+      const s={id:uid('s'),gigId:G.id,name:x.name,bpm:x.bpm||null,bpb:x.bpb||4,bars:x.bars||4,gridT:0,startT:0,order:i,rev:1,gig:g.id,note:x.note||'',cue:x.cue||[x.name,...(x.aka||[])].map(n=>oldNotes.get(nk(n))).find(Boolean)||'',confirmed:x.bpm&&x.confirmed?String(x.confirmed):null,fileName:'',audio:null,clip:null};
       if(x.clip){
         try{
           const ab=await (await fetch(base+x.clip)).arrayBuffer(),buf=await decodeAudio(ab),d=detect(buf,0,buf.duration,s.bpb);
