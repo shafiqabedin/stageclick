@@ -5,58 +5,71 @@
   {
    "n": 1,
    "name": "Dama Dam Mast Qalandar",
-   "bpm": null,
+   "bpm": 91,
    "bpb": 4,
-   "bars": 4
+   "bars": 4,
+   "clip": "clips/01_dama-dam-mast-qalandar.mp3",
+   "source": "band recording 2026-12-07 @ 0:30",
+   "note": "speeds up to ~106 by the end"
   },
   {
    "n": 2,
    "name": "Halka Halka Suroor",
-   "bpm": null,
+   "bpm": 103,
    "bpb": 4,
-   "bars": 4
+   "bars": 4,
+   "clip": "clips/02_halka-halka-suroor.mp3",
+   "source": "band recording 2026-12-07 @ 0:30",
+   "note": "speeds up to ~126 at the end"
   },
   {
    "n": 3,
    "name": "Sanson Ki Mala Pe",
-   "bpm": null,
+   "bpm": 131,
    "bpb": 4,
-   "bars": 4
+   "bars": 4,
+   "clip": "clips/03_sanson-ki-mala-pe.mp3",
+   "source": "band recording 2026-12-07 @ 0:50",
+   "note": "or 65 if counted at half · check by ear"
   },
   {
    "n": 4,
    "name": "Dulhe Ka Sehra Suhaana",
-   "bpm": null,
+   "bpm": 92,
    "bpb": 4,
-   "bars": 4
+   "bars": 4,
+   "clip": "clips/04_dulhe-ka-sehra-suhaana.mp3",
+   "source": "band recording 2026-12-07 @ 0:30"
   },
   {
    "n": 5,
-   "name": "Lambi Judai",
-   "bpm": null,
+   "name": "Lambi Judai (Mahendra)",
+   "bpm": 130,
    "bpb": 4,
-   "bars": 4
+   "bars": 4,
+   "clip": "clips/05_lambi-judai-mahendra.mp3",
+   "source": "band recording 2026-12-07 @ 1:50",
+   "note": "or 65 if counted at half · check by ear"
   },
   {
    "n": 6,
-   "name": "Saiyaan",
-   "bpm": null,
+   "name": "Saiyaan (Mahendra)",
+   "bpm": 126,
    "bpb": 4,
-   "bars": 4
+   "bars": 4,
+   "clip": "clips/06_saiyaan-mahendra.mp3",
+   "source": "band recording 2026-12-07 @ 0:30",
+   "note": "or 63 if counted at half · check by ear"
   },
   {
    "n": 7,
-   "name": "Teri Deewani",
-   "bpm": null,
-   "bpb": 4,
-   "bars": 4
-  },
-  {
-   "n": 8,
    "name": "Sanu Ek Pal",
-   "bpm": null,
+   "bpm": 128,
    "bpb": 4,
-   "bars": 4
+   "bars": 4,
+   "clip": "clips/07_sanu-ek-pal.mp3",
+   "source": "band recording 2026-12-07 @ 1:10",
+   "note": "or 64 if counted at half · check by ear"
   }
  ]
 }
