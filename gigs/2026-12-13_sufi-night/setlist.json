@@ -5,11 +5,11 @@
   {
    "n": 1,
    "name": "Dama Dam Mast Qalandar",
-   "bpm": 91,
+   "bpm": 92,
    "bpb": 4,
    "bars": 4,
-   "clip": "clips/01_dama-dam-mast-qalandar.mp3",
-   "source": "band recording 2026-12-07 @ 0:30",
+   "clip": "clips/01_dama-dam-mast-qalandar-drums.mp3",
+   "source": "drum beat by the drummer, 2026-12-11 (enhanced)",
    "note": "speeds up to ~106 by the end"
   },
   {
@@ -25,12 +25,11 @@
   {
    "n": 3,
    "name": "Sanson Ki Mala Pe",
-   "bpm": 131,
+   "bpm": 132,
    "bpb": 4,
    "bars": 4,
-   "clip": "clips/03_sanson-ki-mala-pe.mp3",
-   "source": "band recording 2026-12-07 @ 0:50",
-   "note": "or 65 if counted at half · check by ear"
+   "clip": "clips/03_sanson-ki-mala-pe-drums.mp3",
+   "source": "drum beat by the drummer, 2026-12-11 (enhanced)"
   },
   {
    "n": 4,
@@ -38,28 +37,27 @@
    "bpm": 92,
    "bpb": 4,
    "bars": 4,
-   "clip": "clips/04_dulhe-ka-sehra-suhaana.mp3",
-   "source": "band recording 2026-12-07 @ 0:30"
+   "clip": "clips/04_dulhe-ka-sehra-suhaana-drums.mp3",
+   "source": "drum beat by the drummer, 2026-12-11 (enhanced)"
   },
   {
    "n": 5,
    "name": "Lambi Judai (Mahendra)",
-   "bpm": 130,
+   "bpm": 64,
    "bpb": 4,
    "bars": 4,
-   "clip": "clips/05_lambi-judai-mahendra.mp3",
-   "source": "band recording 2026-12-07 @ 1:50",
-   "note": "or 65 if counted at half · check by ear"
+   "clip": "clips/05_lambi-judai-mahendra-drums.mp3",
+   "source": "drum beat by the drummer, 2026-12-11 (enhanced)",
+   "note": "your beat has the snare on 2 & 4 at 64 (detector read 128 = double)"
   },
   {
    "n": 6,
    "name": "Saiyaan (Mahendra)",
-   "bpm": 126,
+   "bpm": 128,
    "bpb": 4,
    "bars": 4,
-   "clip": "clips/06_saiyaan-mahendra.mp3",
-   "source": "band recording 2026-12-07 @ 0:30",
-   "note": "or 63 if counted at half · check by ear"
+   "clip": "clips/06_saiyaan-mahendra-drums.mp3",
+   "source": "drum beat by the drummer, 2026-12-11 (enhanced)"
   },
   {
    "n": 7,
@@ -67,9 +65,9 @@
    "bpm": 128,
    "bpb": 4,
    "bars": 4,
-   "clip": "clips/07_sanu-ek-pal.mp3",
-   "source": "band recording 2026-12-07 @ 1:10",
-   "note": "or 64 if counted at half · check by ear"
+   "clip": "clips/07_sanu-ek-pal-drums.mp3",
+   "source": "drum beat by the drummer, 2026-12-11 (enhanced)",
+   "note": "count not certain from the beat · 64 if it feels half"
   }
  ]
 }
